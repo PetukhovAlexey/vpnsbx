@@ -331,8 +331,15 @@ func (d *daemon) handle(pid uint32, cmd string, raw json.RawMessage) (any, error
 	}
 	switch cmd {
 	case "status":
+		// Пустые списки — [], а не null: у свежей установки их ещё нет в config.json.
 		s := status{Enabled: d.cfg.Enabled, Running: d.running(), Profiles: d.cfg.Profiles, Rules: d.cfg.Rules,
 			PID: os.Getpid()}
+		if s.Profiles == nil {
+			s.Profiles = []config.Profile{}
+		}
+		if s.Rules == nil {
+			s.Rules = []config.Rule{}
+		}
 		if p := d.runErr.Load(); p != nil {
 			s.Err = *p
 		}

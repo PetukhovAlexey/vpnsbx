@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Строки BundleTheme.xml: перевод RtfTheme.wxl из WiX 6 и предупреждение о сети. -->
+<WixLocalization Culture="ru-ru" Language="1049" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="Caption" Value="Установка: [WixBundleName]" />
+  <String Id="Title" Value="[WixBundleName]" />
+  <String Id="NetworkWarning" Value="Сначала будет установлен сетевой драйвер Windows Packet Filter. Windows на несколько секунд перезапустит все сетевые адаптеры: подключённый VPN (Amnezia, WireGuard, OpenVPN) оборвётся и может закрыть сеть. Отключите его перед установкой, а после неё перезагрузите компьютер." />
+  <String Id="CheckingForUpdatesLabel" Value="Проверка обновлений" />
+  <String Id="UpdateButton" Value="&amp;Обновить до версии [WixStdBAUpdateAvailable]" />
+  <String Id="InstallVersion" Value="Версия [WixBundleVersion]" />
+  <String Id="ConfirmCancelMessage" Value="Прервать установку?" />
+  <String Id="ExecuteUpgradeRelatedBundleMessage" Value="Предыдущая версия" />
+  <String Id="HelpHeader" Value="Справка" />
+  <String Id="HelpText" Value="/install | /repair | /uninstall | /layout [папка] — установить, восстановить, удалить&#xA;   или сохранить полную копию пакета в папку. По умолчанию — установка.&#xA;&#xA;/passive | /quiet — минимальный интерфейс без вопросов или без интерфейса совсем.&#xA;&#xA;/norestart — не перезагружать компьютер. По умолчанию установщик спросит.&#xA;/log log.txt — журнал в указанный файл. По умолчанию — в %TEMP%." />
+  <String Id="HelpCloseButton" Value="&amp;Закрыть" />
+  <String Id="InstallAcceptCheckbox" Value="Я &amp;принимаю условия лицензии" />
+  <String Id="InstallOptionsButton" Value="&amp;Параметры" />
+  <String Id="InstallInstallButton" Value="&amp;Установить" />
+  <String Id="InstallCancelButton" Value="&amp;Отмена" />
+  <String Id="OptionsHeader" Value="Параметры установки" />
+  <String Id="OptionsLocationLabel" Value="Папка установки:" />
+  <String Id="OptionsBrowseButton" Value="&amp;Обзор" />
+  <String Id="OptionsOkButton" Value="&amp;OK" />
+  <String Id="OptionsCancelButton" Value="&amp;Отмена" />
+  <String Id="ProgressHeader" Value="Установка" />
+  <String Id="ProgressLabel" Value="Выполняется:" />
+  <String Id="OverallProgressPackageText" Value="Подготовка..." />
+  <String Id="ProgressCancelButton" Value="&amp;Отмена" />
+  <String Id="ModifyHeader" Value="Изменение установки" />
+  <String Id="ModifyRepairButton" Value="&amp;Восстановить" />
+  <String Id="ModifyUninstallButton" Value="&amp;Удалить" />
+  <String Id="ModifyCancelButton" Value="&amp;Отмена" />
+  <String Id="SuccessHeader" Value="Готово" />
+  <String Id="SuccessCacheHeader" Value="Кэширование завершено" />
+  <String Id="SuccessInstallHeader" Value="Установка завершена" />
+  <String Id="SuccessLayoutHeader" Value="Копия пакета сохранена" />
+  <String Id="SuccessModifyHeader" Value="Изменение завершено" />
+  <String Id="SuccessRepairHeader" Value="Восстановление завершено" />
+  <String Id="SuccessUninstallHeader" Value="Удаление завершено" />
+  <String Id="SuccessUnsafeUninstallHeader" Value="Удаление завершено" />
+  <String Id="SuccessLaunchButton" Value="&amp;Запустить" />
+  <String Id="SuccessRestartText" Value="Перезагрузите компьютер: сетевой драйвер установлен, и другие VPN после перезагрузки подключатся заново." />
+  <String Id="SuccessUninstallRestartText" Value="Перезагрузите компьютер, чтобы завершить удаление." />
+  <String Id="SuccessRestartButton" Value="&amp;Перезагрузить" />
+  <String Id="SuccessCloseButton" Value="&amp;Закрыть" />
+  <String Id="FailureHeader" Value="Ошибка установки" />
+  <String Id="FailureCacheHeader" Value="Ошибка кэширования" />
+  <String Id="FailureInstallHeader" Value="Ошибка установки" />
+  <String Id="FailureLayoutHeader" Value="Ошибка сохранения копии" />
+  <String Id="FailureModifyHeader" Value="Ошибка изменения" />
+  <String Id="FailureRepairHeader" Value="Ошибка восстановления" />
+  <String Id="FailureUninstallHeader" Value="Ошибка удаления" />
+  <String Id="FailureUnsafeUninstallHeader" Value="Ошибка удаления" />
+  <String Id="FailureHyperlinkLogText" Value="Установка не завершена, изменения отменены. Подробности — в &lt;a href=&quot;#&quot;&gt;журнале&lt;/a&gt;." />
+  <String Id="FailureRestartText" Value="Перезагрузите компьютер, чтобы завершить откат изменений." />
+  <String Id="FailureRestartButton" Value="&amp;Перезагрузить" />
+  <String Id="FailureCloseButton" Value="&amp;Закрыть" />
+  <String Id="FilesInUseTitle" Value="Файлы используются" />
+  <String Id="FilesInUseLabel" Value="Эти программы используют файлы, которые нужно обновить:" />
+  <String Id="FilesInUseNetfxCloseRadioButton" Value="&amp;Закрыть программы." />
+  <String Id="FilesInUseCloseRadioButton" Value="&amp;Закрыть программы и запустить их снова." />
+  <String Id="FilesInUseDontCloseRadioButton" Value="&amp;Не закрывать программы. Понадобится перезагрузка." />
+  <String Id="FilesInUseRetryButton" Value="&amp;Повторить" />
+  <String Id="FilesInUseIgnoreButton" Value="&amp;Пропустить" />
+  <String Id="FilesInUseExitButton" Value="&amp;Выход" />
+</WixLocalization>

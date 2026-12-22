@@ -23,7 +23,15 @@ type Rule struct {
 }
 
 // RuleFromPath определяет по файловой системе, exe это или папка.
+// «Папка\*» — то же, что папка; «начало имени*» — все папки с таким началом.
 func RuleFromPath(id, path string) (Rule, error) {
+	path = strings.TrimSpace(path)
+	if strings.HasSuffix(path, `\*`) {
+		path = strings.TrimSuffix(path, "*")
+	}
+	if strings.ContainsAny(path, "*?") {
+		return maskRule(id, path)
+	}
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return Rule{}, err
@@ -35,6 +43,30 @@ func RuleFromPath(id, path string) (Rule, error) {
 	return Rule{ID: id, Path: filepath.Clean(abs), Folder: st.IsDir()}, nil
 }
 
+// maskRule — правило «начало имени*»: звёздочка одна и в самом конце.
+func maskRule(id, path string) (Rule, error) {
+	start, ok := strings.CutSuffix(path, "*")
+	if !ok || strings.ContainsAny(start, "*?") {
+		return Rule{}, errors.New("звёздочка может быть только одна и только в конце пути")
+	}
+	if !filepath.IsAbs(start) {
+		return Rule{}, errors.New("нужен полный путь, например " + `H:\Имя*`)
+	}
+	start = filepath.Clean(start)
+	if st, err := os.Stat(filepath.Dir(start)); err != nil {
+		return Rule{}, err
+	} else if !st.IsDir() {
+		return Rule{}, fmt.Errorf("%s — не папка", filepath.Dir(start))
+	}
+	// процессы правила попадают в job: системным там не место
+	if win, err := windows.GetWindowsDirectory(); err != nil {
+		return Rule{}, err
+	} else if strings.HasPrefix(strings.ToLower(win), strings.ToLower(start)) {
+		return Rule{}, fmt.Errorf("под %s* попадает %s — уточните имя", start, win)
+	}
+	return Rule{ID: id, Path: start + "*", Folder: true}, nil
+}
+
 // Rules — набор правил. Точное совпадение exe сильнее папки,
 // из папок побеждает самая глубокая.
 type Rules struct {
@@ -43,7 +75,7 @@ type Rules struct {
 }
 
 type folderRule struct {
-	prefix string // в нижнем регистре, с завершающим \
+	prefix string // в нижнем регистре; у папки — с завершающим \, у маски — без
 	id     string
 }
 
@@ -51,7 +83,9 @@ func NewRules(list []Rule) *Rules {
 	r := &Rules{exes: map[string]string{}}
 	for _, x := range list {
 		key := strings.ToLower(filepath.Clean(x.Path))
-		if x.Folder {
+		if start, ok := strings.CutSuffix(key, "*"); ok && x.Folder {
+			r.folders = append(r.folders, folderRule{start, x.ID})
+		} else if x.Folder {
 			r.folders = append(r.folders, folderRule{strings.TrimSuffix(key, `\`) + `\`, x.ID})
 		} else {
 			r.exes[key] = x.ID
@@ -76,7 +110,9 @@ func (r *Rules) Match(path string) string {
 	}
 	best, id := 0, ""
 	for _, f := range r.folders {
-		if len(f.prefix) > best && strings.HasPrefix(k, f.prefix) {
+		// маска — про папки: exe рядом с ними (Имя.exe) под неё не попадает
+		if len(f.prefix) > best && strings.HasPrefix(k, f.prefix) &&
+			strings.Contains(k[len(f.prefix)-1:], `\`) {
 			best, id = len(f.prefix), f.id
 		}
 	}

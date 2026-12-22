@@ -210,6 +210,13 @@ body[data-tab="vm"] .sbx, body[data-tab="sbx"] .vm { display: none; }
   <div class="foot"><button data-a="close">Отмена</button><button class="pri" data-a="renameSave">Сохранить</button></div>
 </div></div>
 
+<div class="modal" id="mFolder"><div class="box" style="width:min(640px,92vw)">
+  <h3>Правило для папки</h3>
+  <div class="body"><input type="text" id="foPath" spellcheck="false">
+    <p class="muted">H:\Имя\* — всё внутри этой папки.<br>H:\Имя* — все папки, имя которых так начинается.</p></div>
+  <div class="foot"><button data-a="close">Отмена</button><button class="pri" data-a="folderSave">Добавить</button></div>
+</div></div>
+
 <div class="modal" id="mVmAdd"><div class="box" style="width:min(640px,92vw)">
   <h3>Новая ВМ в лаборатории <span id="vaLab" class="muted" style="font-weight:400"></span></h3>
   <div class="body form">
@@ -270,6 +277,9 @@ body[data-tab="vm"] .sbx, body[data-tab="sbx"] .vm { display: none; }
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const base = p => String(p).split("\\").pop();
+// у папки показываем «папка\*», у маски («начало имени*») звёздочка уже в пути
+const star = r => r.folder && !r.path.endsWith("*") ? (r.path.endsWith("\\") ? "*" : "\\*") : "";
+const rulePath = r => r.path + star(r), ruleName = r => base(r.path) + star(r);
 let st = null, procs = [], down = false, busy = false, renameID = "";
 
 // Привязки Go отвечают сразу, а результат приходит позже через
@@ -471,7 +481,7 @@ function renderRules() {
       return `<tr data-id="${esc(r.id)}">
         <td><input type="checkbox" data-a="ruleOn"${r.enabled ? " checked" : ""}></td>
         <td class="ico" title="${r.folder ? "папка" : "программа"}">${r.folder ? "📁" : "⚙️"}</td>
-        <td class="path">${esc(r.path)}${r.folder ? "\\*" : ""}</td>
+        <td class="path">${esc(rulePath(r))}</td>
         <td><select data-a="ruleProfile">${opts(r.profile)}</select></td>
         <td>${r.enabled ? badge(ts) : `<span class="muted">выключено</span>`}</td>
         <td class="num">${count[r.id] || ""}</td>
@@ -503,7 +513,7 @@ function renderProcs() {
         <td style="white-space:nowrap"><span class="tree" style="--d:${d}"></span>${d ? "└ " : ""}${esc(base(p.path) || "?")}</td>
         <td class="num muted">${p.pid}</td>
         <td class="path muted">${esc(p.path)}</td>
-        <td>${r ? esc(base(r.path)) + (r.folder ? "\\*" : "") : `<span class="muted">${esc(p.rule)}</span>`}</td>
+        <td>${r ? esc(ruleName(r)) : `<span class="muted">${esc(p.rule)}</span>`}</td>
         <td>${p.profile ? esc(profName(p.profile)) + " " + badge(tunState(p.profile)) : `<span class="badge bad">сеть закрыта</span>`}</td>
         <td class="act"><button class="danger" data-a="kill">Завершить</button></td></tr>`;
     }).join("") + `</tbody></table>`);
@@ -543,6 +553,7 @@ async function refresh() {
   refreshing = true;
   try {
     st = await api("status");
+    st.profiles ||= []; st.rules ||= []; // служба 0.1.5 отдавала null вместо пустых списков
     procs = st.running ? (await api("procs")) || [] : [];
     down = false;
   } catch (e) {
@@ -581,7 +592,18 @@ const actions = {
   async start(b) { b.disabled = true; try { await native("startDaemonAsync"); } catch (e) { showErr(e); } b.disabled = false; refresh(); },
   async stop() { if (confirm("Остановить службу? Фильтр будет снят, программы из правил выйдут в сеть напрямую.")) await act("shutdown").catch(() => {}); setTimeout(refresh, 300); },
   async addExe() { try { await addRule(await window.pickExe()); } catch (e) { showErr(e); } },
-  async addFolder() { try { await addRule(await window.pickFolder()); } catch (e) { showErr(e); } },
+  async addFolder() {
+    let dir = "";
+    try { dir = await window.pickFolder(); } catch (e) { showErr(e); }
+    if (!dir) return;
+    $("#foPath").value = rulePath({path: dir, folder: true});
+    $("#mFolder").classList.add("on"); $("#foPath").focus();
+  },
+  async folderSave() {
+    const path = $("#foPath").value.trim();
+    if (!path) return;
+    try { await addRule(path); closeModals(); } catch (e) {}
+  },
   async addRunning() {
     const m = new Map(), self = await window.running();
     for (const e of self) { const k = e.path.toLowerCase(); const x = m.get(k); if (x) x.n++; else m.set(k, {path: e.path, n: 1}); }
@@ -597,7 +619,7 @@ const actions = {
   },
   async killRule(b) {
     const r = st.rules.find(r => r.id === b.closest("tr").dataset.id);
-    if (r && confirm(`Завершить все процессы правила ${base(r.path)}?`)) await act("killRule", {id: r.id}).catch(() => {});
+    if (r && confirm(`Завершить все процессы правила ${ruleName(r)}?`)) await act("killRule", {id: r.id}).catch(() => {});
   },
   async kill(b) { await act("kill", {pid: +b.closest("tr").dataset.pid}).catch(() => {}); },
   async importProfile() {
@@ -1230,7 +1252,8 @@ $("#sw").addEventListener("change", async e => {
   busy = false; refresh();
 });
 $("#runFilter").addEventListener("input", renderRunning);
-$("#rnName").addEventListener("keydown", e => { if (e.key === "Enter") actions.renameSave(); });
+$("#foPath").addEventListener("keydown", e => { if (e.key === "Enter") actions.folderSave(); });
+$("#rnName").addEventListener("keydown",e => { if (e.key === "Enter") actions.renameSave(); });
 $("#logBox").addEventListener("toggle", refreshLog);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModals(); });
 

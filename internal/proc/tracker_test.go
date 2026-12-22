@@ -24,6 +24,47 @@ func TestUnresolved(t *testing.T) {
 	}
 }
 
+func TestMaskMatch(t *testing.T) {
+	r := NewRules([]Rule{
+		{ID: "mask", Path: `H:\1.2.App_Test*`, Folder: true},
+		{ID: "deep", Path: `H:\1.2.App_Test_2\bin`, Folder: true},
+		{ID: "dir", Path: `H:\plain`, Folder: true},
+	})
+	for p, want := range map[string]string{
+		`H:\1.2.App_Test\a.exe`:       "mask",
+		`h:\1.2.app_test_2\x\a.exe`:   "mask",
+		`H:\1.2.App_Test_2\bin\a.exe`: "deep",
+		`H:\1.2.App_Test.exe`:         "",
+		`H:\1.2.App\a.exe`:            "",
+		`H:\sub\1.2.App_Test\a.exe`:   "",
+		`H:\plain\a.exe`:              "dir",
+		`H:\plain2\a.exe`:             "",
+	} {
+		if got := r.Match(p); got != want {
+			t.Errorf("Match(%q) = %q, want %q", p, got, want)
+		}
+	}
+}
+
+func TestMaskRule(t *testing.T) {
+	dir := t.TempDir()
+	for p, want := range map[string]string{
+		dir + `\1.2.App*`: dir + `\1.2.App*`,
+		dir + `\*`:        dir,
+		dir:               dir,
+	} {
+		if r, err := RuleFromPath("r", p); err != nil || r.Path != want || !r.Folder {
+			t.Errorf("%q: %+v, %v", p, r, err)
+		}
+	}
+	for _, p := range []string{dir + `\a*b`, dir + `\a*\b*`, dir + `\a**`, dir + `\a?*`, `a*`, `*`, dir + `\none\a*`,
+		os.Getenv("SystemRoot")[:4] + "*", os.Getenv("SystemRoot") + "*"} {
+		if r, err := RuleFromPath("r", p); err == nil {
+			t.Errorf("%q принято: %+v", p, r)
+		}
+	}
+}
+
 // Путь, который не перевести в C:\…, — процесс под сомнением, пока есть
 // правила; когда путь выяснится, сомнение снимается и правило применяется.
 func TestUnresolvedPathUncertain(t *testing.T) {

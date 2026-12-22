@@ -19,12 +19,12 @@ type multi []string
 func (m *multi) String() string     { return fmt.Sprint(*m) }
 func (m *multi) Set(v string) error { *m = append(*m, v); return nil }
 
-// runCmd: vpnsbx run --profile <файл> --rule <exe|папка> [--rule ...] [--adapter имя] [--for 30s] [-v]
+// runCmd: vpnsbx run --profile <файл> --rule <exe|папка|имя*> [--rule ...] [--adapter имя] [--for 30s] [-v]
 func runCmd(args []string) error {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	var rules multi
 	prof := fs.String("profile", "", "профиль AWG (.conf или vpn://)")
-	fs.Var(&rules, "rule", "exe или папка (можно несколько раз)")
+	fs.Var(&rules, "rule", "exe, папка или начало имени папки* (можно несколько раз)")
 	adapter := fs.String("adapter", "", "только этот адаптер (по умолчанию — все)")
 	dur := fs.Duration("for", 0, "остановиться через это время (0 — до Ctrl+C)")
 	verbose := fs.Bool("v", false, "подробный лог")

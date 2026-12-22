@@ -4,19 +4,44 @@
   бесплатно для некоммерческого использования). Драйвер остаётся при удалении
   VPN-песочницы — им могут пользоваться другие программы; удалить его можно
   отдельно из «Приложений».
+
+  Установка драйвера (netcfg) перезапускает все сетевые адаптеры: подключённый
+  VPN обрывается, а его kill switch может закрыть сеть. Поэтому, только когда
+  драйвера ещё нет: предупреждение на первой странице (BundleTheme.xml),
+  vpnsbx-setupcheck vpn перед драйвером (окно, если найден другой VPN) и
+  vpnsbx-setupcheck reboot после всего — код 3010, установщик предложит
+  перезагрузку.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
-     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
   <Bundle Name="VPN-песочница" Manufacturer="vpnsbx" Version="$(Version)"
           UpgradeCode="634db689-da20-448d-aa3e-6d5042318610"
           IconSourceFile="$(sys.SOURCEFILEDIR)..\assets\icon.ico">
     <BootstrapperApplication>
       <bal:WixStandardBootstrapperApplication Theme="rtfLicense" ShowVersion="yes"
+          ThemeFile="$(sys.SOURCEFILEDIR)BundleTheme.xml"
+          LocalizationFile="$(sys.SOURCEFILEDIR)BundleTheme.wxl"
           LicenseFile="$(sys.SOURCEFILEDIR)WindowsPacketFilter-EULA.rtf" />
+      <Payload Name="vpnsbx-logo.png" SourceFile="$(sys.SOURCEFILEDIR)..\assets\icon-256.png" />
     </BootstrapperApplication>
+
+    <!-- 5 — INSTALLSTATE_DEFAULT: драйвер уже стоит, адаптеры не тронем. -->
+    <util:ProductSearch Id="WinpkSearch" ProductCode="$(DriverProductCode)" Result="state" Variable="WinpkState" />
+
     <Chain>
+      <ExePackage Id="VpnCheck" CacheId="vpnsbx-setupcheck-vpn-$(Version)" DisplayName="Проверка подключённых VPN"
+          SourceFile="$(BinDir)\vpnsbx-setupcheck.exe" InstallArguments="vpn --ui [WixBundleUILevel]"
+          DetectCondition="WinpkState = 5" Permanent="yes" Vital="yes" Cache="remove">
+        <ExitCode Value="1602" Behavior="error" />
+      </ExePackage>
       <MsiPackage Id="WinpkFilter" SourceFile="$(DriverMsi)" Permanent="yes" Visible="yes" Vital="yes" />
       <MsiPackage Id="vpnsbx" SourceFile="$(BinDir)\vpnsbx-$(Version).msi" Vital="yes" />
+      <ExePackage Id="Reboot" CacheId="vpnsbx-setupcheck-reboot-$(Version)" DisplayName="Перезагрузка после установки драйвера" Name="vpnsbx-reboot.exe"
+          SourceFile="$(BinDir)\vpnsbx-setupcheck.exe" InstallArguments="reboot"
+          DetectCondition="WinpkState = 5" Permanent="yes" Vital="no" Cache="remove">
+        <ExitCode Value="3010" Behavior="scheduleReboot" />
+      </ExePackage>
     </Chain>
   </Bundle>
 </Wix>
